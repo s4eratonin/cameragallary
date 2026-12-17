@@ -2374,6 +2374,7 @@
     function goHome() {
       if (state.screen === 'intro') return;
       if (kakaoSim) kakaoSim.close();
+      closeReceiveSimModal();
       state.selectMode = false;
       state.screen = 'home';
       render();
@@ -3353,9 +3354,9 @@
         render();
         state.ux = { taps: state.ux.taps, miss: 0, missWhat: [], path: [], back: 0, at: Date.now(), dwell: {} };
         startTimer();
-        getKakao().open();
+        openReceiveSimModal('kt');
       } else if (action === 'open-kakao') {
-        getKakao().open();
+        openReceiveSimModal('kt');
       } else if (action === 'go-camera') {
         state.screen = 'camera';
         render();
@@ -3688,10 +3689,10 @@
     // Side panel listeners
     function openReceiveSimModal(tab = 'kt') {
       const thumbsHtml = [IMG_PORTRAIT, IMG_GROUP, IMG_LANDSCAPE, IMG_FOOD, IMG_PORTRAIT, IMG_GROUP].map((img, i) => `
-        <button type="button" data-thumb="${i}" class="block aspect-square bg-[#E5E5EA] relative overflow-hidden">
-          <img src="${img}" alt="공유 사진 ${i + 1}" class="w-full h-full object-cover pointer-events-none" />
-          ${i === 5 ? '<div class="absolute inset-0 bg-black/50 text-white text-[12px] font-bold flex items-center justify-center pointer-events-none">+12</div>' : ''}
-        </button>
+        <div class="aspect-square bg-[#E5E5EA] relative overflow-hidden">
+          <img src="${img}" alt="공유 사진 ${i + 1}" class="w-full h-full object-cover" />
+          ${i === 5 ? '<div class="absolute inset-0 bg-black/50 text-white text-[12px] font-bold flex items-center justify-center">+12</div>' : ''}
+        </div>
       `).join('');
       document.getElementById('rsim-kt-thumbs').innerHTML = thumbsHtml;
       document.getElementById('rsim-ad-thumbs').innerHTML = [IMG_PORTRAIT, IMG_GROUP, IMG_LANDSCAPE, IMG_FOOD].map(img => `
@@ -3714,27 +3715,7 @@
       document.getElementById('receive-sim-modal').classList.add('hidden');
     }
 
-    document.getElementById('rsim-close-btn').addEventListener('click', closeReceiveSimModal);
-    // tapping a photo in the chat: receive into the temp inbox and open that photo large
-    document.getElementById('rsim-kt-thumbs').addEventListener('click', e => {
-      const t = e.target.closest('[data-thumb]');
-      if (!t) return;
-      const ids = ['p1', 'p5', 'p8', 'p11', 'p2', null];
-      const id = ids[+t.dataset.thumb];
-      closeReceiveSimModal();
-      triggerFriendPhotos();
-      state.m.chatTap = (state.m.chatTap || 0) + 1;
-      if (id) {
-        const list = getReceivedOrder();
-        state.viewerSrc = 'received';
-        state.viewerIdx = Math.max(0, list.findIndex(p => p.id === id));
-        state.screen = 'viewer';
-        state.m.viewer = (state.m.viewer || 0) + 1;
-      } else {
-        state.screen = 'received';
-      }
-      render();
-    });
+    document.getElementById('rsim-close-btn').addEventListener('click', () => { closeReceiveSimModal(); if (state.screen !== 'intro') { state.screen = 'home'; render(); } });
     document.getElementById('rsim-ad-decline-btn').addEventListener('click', closeReceiveSimModal);
     document.getElementById('rsim-tab-kt').addEventListener('click', () => switchReceiveSimTab('kt'));
     document.getElementById('rsim-tab-ad').addEventListener('click', () => switchReceiveSimTab('ad'));
